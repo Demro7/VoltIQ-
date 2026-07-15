@@ -1,0 +1,4 @@
+image_path,x,y,w,h,ground_truth
+data/raw/meter_photo_01.jpg,120,80,300,100,002.5
+data/raw/meter_photo_02.jpg,150,90,280,95,63.86
+data/raw/meter_photo_03.jpg,100,70,320,110,04521

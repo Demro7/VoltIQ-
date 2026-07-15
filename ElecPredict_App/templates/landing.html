@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElecPredict - Smart Electricity Depletion Forecaster</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background decor blob animations -->
+    <div class="background-decor">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="landing-container">
+        <!-- Unified Header / Navbar -->
+        <header class="glass-card header-bar" style="margin-bottom: 0;">
+            <div class="logo-area">
+                <i class="fa-solid fa-bolt bolt-logo"></i>
+                <div class="logo-text">
+                    <span class="logo-title" data-i18n="app_title">ElecPredict</span>
+                    <span class="logo-subtitle" data-i18n="app_subtitle">Smart Meter Forecaster</span>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link active" data-i18n="nav_home">Home</a></li>
+                <li><a href="/dashboard" class="nav-link" data-i18n="nav_dashboard">Predictor Dashboard</a></li>
+                <li><a href="/ocr" class="nav-link" data-i18n="nav_ocr">OCR Reader</a></li>
+                <li><a href="/anomaly" class="nav-link" data-i18n="nav_anomaly">Anomaly Detection</a></li>
+                <li><a href="/agent" class="nav-link" data-i18n="nav_agent">AI Agent</a></li>
+            </ul>
+            
+            <button class="btn btn-secondary" id="lang-btn" style="padding: 8px 16px;">
+                <i class="fa-solid fa-globe"></i> <span id="lang-text">العربية</span>
+            </button>
+        </header>
+
+        <!-- Hero Section -->
+        <main class="hero-container">
+            <div class="hero-info">
+                <div class="hero-badge-wrap">
+                    <span class="badge badge-indigo" data-i18n="hero_tag">Smart Energy Platform</span>
+                </div>
+                <h1 class="hero-title" data-i18n="hero_headline">Empower Your Home with Smart Energy Intelligence</h1>
+                <p class="hero-desc" data-i18n="hero_tagline">Harness the power of machine learning to predict electricity card depletion dates, simulate usage shifts, and take charge of your monthly bills.</p>
+                
+                <div class="hero-buttons">
+                    <a href="/dashboard" class="btn btn-primary" style="text-decoration: none;">
+                        <i class="fa-solid fa-gauge-high"></i> <span data-i18n="cta_launch">Launch Predictor Dashboard</span>
+                    </a>
+                    <a href="#tariff-section" class="btn btn-secondary" style="text-decoration: none;">
+                        <i class="fa-solid fa-list-check"></i> <span data-i18n="cta_learn">View Tariff Rates</span>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="hero-graphics">
+                <div class="hero-glow-ring"></div>
+                <div class="glass-card mockup-card">
+                    <div class="mockup-header">
+                        <div class="mockup-dots">
+                            <span class="dot red"></span>
+                            <span class="dot yellow"></span>
+                            <span class="dot green"></span>
+                        </div>
+                        <span class="mockup-title">Model Engine Terminal</span>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="mockup-metric">
+                            <span class="mockup-label" data-i18n="depletion_est">Forecasted Cutoff</span>
+                            <span class="mockup-val neon-pulse" id="mockup-days">14 Days Left</span>
+                        </div>
+                        <div class="mockup-subgrid">
+                            <div class="mockup-subitem">
+                                <span class="mockup-sublabel">Model Code</span>
+                                <span class="mockup-subval">Target_Days_Zero</span>
+                            </div>
+                            <div class="mockup-subitem">
+                                <span class="mockup-sublabel">Simulated Tier</span>
+                                <span class="mockup-subval" style="color: var(--accent-cyan);">Tier 3</span>
+                            </div>
+                        </div>
+                        <div class="mockup-chart-sim">
+                            <div class="mockup-bar" style="--h: 30%"></div>
+                            <div class="mockup-bar" style="--h: 45%"></div>
+                            <div class="mockup-bar" style="--h: 60%"></div>
+                            <div class="mockup-bar" style="--h: 80%"></div>
+                            <div class="mockup-bar active" style="--h: 90%"></div>
+                            <div class="mockup-bar forecast" style="--h: 65%"></div>
+                            <div class="mockup-bar forecast" style="--h: 40%"></div>
+                            <div class="mockup-bar forecast" style="--h: 15%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- System Capabilities / Features Section -->
+        <section class="section-header">
+            <h2 class="section-title" data-i18n="feat_title">Core System Capabilities</h2>
+            <p class="section-desc" data-i18n="feat_desc">Discover how ElecPredict helps you avoid sudden outages and manage expenses.</p>
+        </section>
+
+        <section class="features-grid">
+            <div class="glass-card feature-card">
+                <div class="feature-icon-wrap">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+                <h3 class="card-title" data-i18n="feat_ai_title">AI Depletion Forecasting</h3>
+                <div class="model-badge">Model_Target_Days_Until_Balance_Zero</div>
+                <p class="card-desc" style="margin-bottom: 0;" data-i18n="feat_ai_desc">Trained Model_Target_Days_Until_Balance_Zero (XGBoost) model forecasts exactly when your credit will run out based on historical usage.</p>
+            </div>
+            
+            <div class="glass-card feature-card">
+                <div class="feature-icon-wrap">
+                    <i class="fa-solid fa-sliders"></i>
+                </div>
+                <h3 class="card-title" data-i18n="feat_sim_title">Interactive Simulator</h3>
+                <p class="card-desc" style="margin-bottom: 0;" data-i18n="feat_sim_desc">Simulate top-ups and adjust daily appliance usage to see instant predictive adjustments.</p>
+            </div>
+            
+            <div class="glass-card feature-card">
+                <div class="feature-icon-wrap">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+                <h3 class="card-title" data-i18n="feat_calc_title">Tier-Aware Billing</h3>
+                <p class="card-desc" style="margin-bottom: 0;" data-i18n="feat_calc_desc">Calculates monthly utility costs taking into account the complex progressive tariff structure.</p>
+            </div>
+        </section>
+
+        <!-- Machine Learning Model Registry & Architecture -->
+        <section class="section-header" style="margin-top: 32px;">
+            <h2 class="section-title" data-i18n="models_registry_title">Model Architecture & Pipeline</h2>
+            <p class="section-desc" data-i18n="models_registry_desc">A look inside the predictive machine learning models driving the ElecPredict intelligence engine.</p>
+        </section>
+
+        <!-- Pipeline Flow Shapes Diagram -->
+        <div class="glass-card pipeline-container" style="margin-bottom: 24px; padding: 24px;">
+            <div class="pipeline-flow">
+                <!-- Step 1: Input -->
+                <div class="pipeline-step">
+                    <div class="pipeline-icon"><i class="fa-solid fa-gauge-high"></i></div>
+                    <h4 class="pipeline-label" data-i18n="pipe_step1">Meter Stream</h4>
+                    <span class="pipeline-details" data-i18n="pipe_step1_details">Voltage, Leakage, kWh</span>
+                </div>
+                <div class="pipeline-arrow"><i class="fa-solid fa-right-long"></i></div>
+                <!-- Step 2: Feature Engineering -->
+                <div class="pipeline-step">
+                    <div class="pipeline-icon"><i class="fa-solid fa-gears"></i></div>
+                    <h4 class="pipeline-label" data-i18n="pipe_step2">Feature Engine</h4>
+                    <span class="pipeline-details" data-i18n="pipe_step2_details">Z-Scores, Lags, Dummies</span>
+                </div>
+                <div class="pipeline-arrow"><i class="fa-solid fa-right-long"></i></div>
+                <!-- Step 3: Models -->
+                <div class="pipeline-step active">
+                    <div class="pipeline-icon"><i class="fa-solid fa-microchip"></i></div>
+                    <h4 class="pipeline-label" data-i18n="pipe_step3">Model Registry</h4>
+                    <span class="pipeline-details" data-i18n="pipe_step3_details">XGBoost & Random Forest</span>
+                </div>
+                <div class="pipeline-arrow"><i class="fa-solid fa-right-long"></i></div>
+                <!-- Step 4: Output -->
+                <div class="pipeline-step">
+                    <div class="pipeline-icon"><i class="fa-solid fa-chart-line"></i></div>
+                    <h4 class="pipeline-label" data-i18n="pipe_step4">Forecast Insights</h4>
+                    <span class="pipeline-details" data-i18n="pipe_step4_details">Depletion Days & Alerts</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Models Cards Grid -->
+        <section class="features-grid" style="grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px;">
+            <!-- Model 1: Depletion -->
+            <div class="glass-card feature-card" style="text-align: left; align-items: flex-start; padding: 24px; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="feature-icon-wrap" style="width: 45px; height: 45px; font-size: 18px;"><i class="fa-solid fa-calculator"></i></div>
+                    <div>
+                        <h4 style="margin: 0; font-size: 16px; font-weight: 700; color: #fff;" data-i18n="model_depletion_title">Credit Depletion Predictor</h4>
+                        <span class="badge badge-indigo" style="font-size: 10px; margin-top: 4px; display: inline-block;">Regression (XGBoost)</span>
+                    </div>
+                </div>
+                <p class="card-desc" style="margin: 4px 0 0 0; font-size: 13px; text-align: left;" data-i18n="model_depletion_desc">Predicts the exact number of days remaining before the prepaid smart meter balance hits zero.</p>
+                <div style="width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; text-align: left;">
+                    <div><strong style="color: var(--accent-cyan);" data-i18n="model_joblib_label">Joblib File:</strong> <code style="font-size: 11px; color: var(--text-muted);">xgboost_model_target_days_zero.joblib</code></div>
+                    <div><strong style="color: var(--accent-cyan);" data-i18n="model_features_label">Key Inputs:</strong> <span style="color: var(--text-muted);" data-i18n="model_depletion_feats">Daily consumption, Tariff tier, AC count, Heater, Residents, Current Balance</span></div>
+                </div>
+            </div>
+
+            <!-- Model 2: Anomaly -->
+            <div class="glass-card feature-card" style="text-align: left; align-items: flex-start; padding: 24px; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="feature-icon-wrap" style="width: 45px; height: 45px; font-size: 18px; background: rgba(255, 56, 96, 0.1); color: #ff3860;"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div>
+                        <h4 style="margin: 0; font-size: 16px; font-weight: 700; color: #fff;" data-i18n="model_anomaly_title">Anomaly & Tamper Detector</h4>
+                        <span class="badge badge-amber" style="font-size: 10px; margin-top: 4px; display: inline-block;">Classification (RF & XGB)</span>
+                    </div>
+                </div>
+                <p class="card-desc" style="margin: 4px 0 0 0; font-size: 13px; text-align: left;" data-i18n="model_anomaly_desc">Analyzes electricity stream feeds to detect line tampering, bypasses, leakage, and hardware failures.</p>
+                <div style="width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; text-align: left;">
+                    <div><strong style="color: var(--accent-cyan);" data-i18n="model_joblib_label">Joblib Files:</strong> <code style="font-size: 11px; color: var(--text-muted);">random_forest_anomaly_detection_model.joblib</code>, <code style="font-size: 11px; color: var(--text-muted);">xgboost_anomaly_detection_model.joblib</code></div>
+                    <div><strong style="color: var(--accent-cyan);" data-i18n="model_features_label">Key Inputs:</strong> <span style="color: var(--text-muted);" data-i18n="model_anomaly_feats">Earth Leakage, Power Mismatch, Inst. Power, Hour of Day, Voltage</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Egyptian Tariff Rates Table -->
+        <section id="tariff-section" class="glass-card tariff-container" style="margin-top: 16px;">
+            <div class="card-header-flex" style="flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 16px;">
+                <h3 class="card-title" style="margin-bottom: 0;"><i class="fa-solid fa-file-invoice-dollar"></i> <span data-i18n="tariff_title">Egyptian Residential Tariff Tiers</span></h3>
+                <span class="card-desc" style="margin-bottom: 0;" data-i18n="tariff_desc">Official electricity tariff rates per kilowatt-hour (kWh).</span>
+            </div>
+            
+            <div class="table-wrapper">
+                <table class="tariff-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="th_tier">Tier</th>
+                            <th data-i18n="th_range">Consumption Range</th>
+                            <th data-i18n="th_rate">Rate (EGP/kWh)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>0 - 50 kWh</td>
+                            <td>0.58 EGP</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>51 - 100 kWh</td>
+                            <td>0.68 EGP</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>101 - 200 kWh</td>
+                            <td>0.83 EGP</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>201 - 350 kWh</td>
+                            <td>1.25 EGP</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>351 - 650 kWh</td>
+                            <td>1.40 EGP</td>
+                        </tr>
+                        <tr>
+                            <td>6</td>
+                            <td>651 - 1000 kWh</td>
+                            <td>1.50 EGP</td>
+                        </tr>
+                        <tr>
+                            <td>7</td>
+                            <td>1000+ kWh</td>
+                            <td>1.65 EGP</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- How It Works Section -->
+        <section class="section-header" style="margin-top: 24px;">
+            <h2 class="section-title" data-i18n="how_title">How It Works</h2>
+        </section>
+
+        <section class="features-grid" style="margin-bottom: 24px;">
+            <div class="glass-card feature-card">
+                <span style="font-size: 32px; font-weight: 800; color: var(--accent-cyan); opacity: 0.8;">01</span>
+                <h3 class="card-title" data-i18n="how_step1">Select Meter ID</h3>
+                <p class="card-desc" style="margin-bottom: 0;" data-i18n="how_step1_desc">Choose a smart meter from the dropdown menu to load historical usage records.</p>
+            </div>
+            
+            <div class="glass-card feature-card">
+                <span style="font-size: 32px; font-weight: 800; color: var(--accent-indigo); opacity: 0.8;">02</span>
+                <h3 class="card-title" data-i18n="how_step2">Analyze Usage Trends</h3>
+                <p class="card-desc" style="margin-bottom: 0;" data-i18n="how_step2_desc">Observe historical daily drawdowns, current month bills, and tariff tiers.</p>
+            </div>
+            
+            <div class="glass-card feature-card">
+                <span style="font-size: 32px; font-weight: 800; color: var(--accent-amber); opacity: 0.8;">03</span>
+                <h3 class="card-title" data-i18n="how_step3">Simulate and Forecast</h3>
+                <p class="card-desc" style="margin-bottom: 0;" data-i18n="how_step3_desc">Drag simulator sliders to test future scenarios and predict the cutoff date.</p>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 ElecPredict. <span data-i18n="footer_credits">Smart Electricity Meter Forecaster.</span></p>
+        </footer>
+    </div>
+
+    <!-- main JS script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

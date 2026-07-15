@@ -1,0 +1,4 @@
+index,image,bbox,ground_truth,predicted,confidence,cer,match
+1,synthetic_meter.png,"200,150,400,120",04521,04521,0.9977,0.0,True
+2,test_04521.png,"0,0,400,100",04521,04521,0.9987,0.0,True
+3,test_12345.png,"0,0,400,100",12345,12345,0.9998,0.0,True

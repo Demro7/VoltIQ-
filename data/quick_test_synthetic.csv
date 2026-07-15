@@ -1,0 +1,4 @@
+image_path,x,y,w,h,ground_truth
+data/raw/synthetic_meter.png,200,150,400,120,04521
+results/recognition_test/test_04521.png,0,0,400,100,04521
+results/recognition_test/test_12345.png,0,0,400,100,12345

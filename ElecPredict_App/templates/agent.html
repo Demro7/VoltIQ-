@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoltIQ - AI Agent (RAG Chat)</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Style Sheet (shared with other pages) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Markdown Parser for bot responses -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        /* ── AI Agent Chat — Scoped Styles ───────────────────────────── */
+
+        .agent-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 120px);
+            margin-top: 16px;
+            gap: 0;
+        }
+
+        /* Chat container */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(15, 23, 42, 0.4);
+        }
+
+        .chat-header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-header-logo {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .chat-header-info h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .chat-header-info p {
+            margin: 0;
+            font-size: 12px;
+            color: var(--text-muted, #94a3b8);
+        }
+
+        .chat-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-muted, #94a3b8);
+        }
+
+        .chat-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Messages area */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-messages::-webkit-scrollbar { width: 6px; }
+        .chat-messages::-webkit-scrollbar-track { background: transparent; }
+        .chat-messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+        /* Welcome screen */
+        .chat-welcome {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            text-align: center;
+            gap: 12px;
+            padding: 40px;
+        }
+
+        .chat-welcome-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+
+        .chat-welcome h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            margin: 0;
+        }
+
+        .chat-welcome p {
+            font-size: 14px;
+            color: var(--text-muted, #94a3b8);
+            max-width: 420px;
+            margin: 0;
+        }
+
+        .hint-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .hint-chip {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-muted, #94a3b8);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .hint-chip:hover {
+            border-color: var(--accent-cyan, #22d3ee);
+            color: var(--accent-cyan, #22d3ee);
+            background: rgba(34, 211, 238, 0.08);
+        }
+
+        /* Message bubbles */
+        .chat-msg {
+            display: flex;
+            gap: 12px;
+            max-width: 80%;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-msg.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .chat-msg-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .chat-msg.bot .chat-msg-avatar {
+            background: linear-gradient(135deg, var(--accent-cyan, #22d3ee), var(--accent-indigo, #6366f1));
+        }
+
+        .chat-msg.user .chat-msg-avatar {
+            background: rgba(99, 102, 241, 0.2);
+        }
+
+        .chat-msg-content {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .chat-msg-bubble {
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #e2e8f0;
+        }
+
+        .chat-msg.bot .chat-msg-bubble {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-top-left-radius: 4px;
+        }
+
+        .chat-msg.user .chat-msg-bubble {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(34, 211, 238, 0.15));
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-top-right-radius: 4px;
+        }
+
+        .chat-msg-bubble p { margin: 0 0 8px 0; }
+        .chat-msg-bubble p:last-child { margin-bottom: 0; }
+        .chat-msg-bubble code { background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+        .chat-msg-bubble pre { background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
+        .chat-msg-bubble pre code { background: none; padding: 0; }
+
+        .chat-msg-time {
+            font-size: 11px;
+            color: rgba(148, 163, 184, 0.6);
+            padding: 0 4px;
+        }
+
+        .chat-msg.user .chat-msg-time { text-align: right; }
+
+        /* Debug prompt (full prompt viewer) */
+        .debug-prompt { margin-top: 4px; }
+        .debug-prompt summary {
+            font-size: 11px;
+            color: var(--accent-cyan, #22d3ee);
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        .debug-prompt summary:hover { opacity: 1; }
+        .debug-prompt-content {
+            background: rgba(0,0,0,0.4);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #94a3b8;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin-top: 6px;
+        }
+
+        /* Typing indicator */
+        .chat-typing {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 0;
+        }
+
+        .chat-typing.visible { display: flex; }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+            padding: 10px 16px;
+            background: rgba(30, 41, 59, 0.6);
+            border-radius: 16px;
+            border-top-left-radius: 4px;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-cyan, #22d3ee);
+            animation: typingBounce 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        /* Input area */
+        .chat-input-area {
+            padding: 16px 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(15, 23, 42, 0.4);
+        }
+
+        .chat-file-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .chat-file-chips:empty { margin-bottom: 0; }
+
+        .file-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            color: #e2e8f0;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .file-chip .file-status { font-size: 11px; color: var(--text-muted, #94a3b8); }
+        .file-chip .file-status.ready { color: #22c55e; }
+        .file-chip .file-status.error { color: #ef4444; }
+
+        .file-chip .remove-file {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.4);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .file-chip .remove-file:hover { color: #ef4444; }
+
+        .spinner-inline {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-top-color: var(--accent-cyan, #22d3ee);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .chat-input-bar {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .chat-input-bar textarea {
+            flex: 1;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            max-height: 150px;
+            line-height: 1.5;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input-bar textarea:focus {
+            border-color: var(--accent-cyan, #22d3ee);
+        }
+
+        .chat-input-bar textarea::placeholder {
+            color: rgba(148, 163, 184, 0.5);
+        }
+
+        .btn-chat {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .btn-attach {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-muted, #94a3b8);
+        }
+
+        .btn-attach:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .btn-send {
+            background: linear-gradient(135deg, var(--accent-indigo, #6366f1), var(--accent-cyan, #22d3ee));
+            color: #fff;
+        }
+
+        .btn-send:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #agentFileInput { display: none; }
+
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 13px;
+            color: #fff;
+            animation: fadeInUp 0.3s ease;
+            backdrop-filter: blur(12px);
+        }
+
+        .toast.success { background: rgba(34, 197, 94, 0.2); border: 1px solid rgba(34, 197, 94, 0.4); }
+        .toast.error   { background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); }
+        .toast.fade-out { animation: fadeOut 0.3s forwards; }
+
+        @keyframes fadeOut { to { opacity: 0; transform: translateY(-10px); } }
+
+        /* RAG configuration notice */
+        .rag-config-notice {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 12px;
+            font-size: 13px;
+            color: #fbbf24;
+            margin-bottom: 8px;
+        }
+
+        .rag-config-notice i { font-size: 18px; }
+    </style>
+</head>
+<body>
+    <!-- Background decor blob animations -->
+    <div class="background-decor">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="landing-container">
+        <!-- Unified Header / Navbar -->
+        <header class="glass-card header-bar" style="margin-bottom: 0;">
+            <div class="logo-area">
+                <i class="fa-solid fa-bolt bolt-logo"></i>
+                <div class="logo-text">
+                    <span class="logo-title" data-i18n="app_title">ElecPredict</span>
+                    <span class="logo-subtitle" data-i18n="app_subtitle">Smart Meter Forecaster</span>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link" data-i18n="nav_home">Home</a></li>
+                <li><a href="/dashboard" class="nav-link" data-i18n="nav_dashboard">Predictor Dashboard</a></li>
+                <li><a href="/ocr" class="nav-link" data-i18n="nav_ocr">OCR Reader</a></li>
+                <li><a href="/anomaly" class="nav-link" data-i18n="nav_anomaly">Anomaly Detection</a></li>
+                <li><a href="/agent" class="nav-link active" data-i18n="nav_agent">AI Agent</a></li>
+            </ul>
+            
+            <button class="btn btn-secondary" id="lang-btn" style="padding: 8px 16px;">
+                <i class="fa-solid fa-globe"></i> <span id="lang-text">العربية</span>
+            </button>
+        </header>
+
+        <!-- RAG Agent Chat Interface -->
+        <div class="agent-wrapper">
+            <!-- Configuration notice -->
+            <div class="rag-config-notice" id="ragNotice">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>The AI Agent connects to the RAG microservice at <strong id="ragApiUrl">http://localhost:8000</strong>. 
+                Make sure the RAG Agent server is running. See the README for setup instructions.</span>
+            </div>
+
+            <div class="chat-container">
+                <!-- Header -->
+                <div class="chat-header">
+                    <div class="chat-header-brand">
+                        <div class="chat-header-logo">🤖</div>
+                        <div class="chat-header-info">
+                            <h3>VoltIQ AI Agent</h3>
+                            <p>Retrieval-Augmented Generation — Ask questions about your electricity documents</p>
+                        </div>
+                    </div>
+                    <div class="chat-status">
+                        <span class="chat-status-dot" id="statusDot"></span>
+                        <span id="statusText">Checking…</span>
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                <div class="chat-messages" id="chatMessages">
+                    <!-- Welcome Screen -->
+                    <div class="chat-welcome" id="welcomeScreen">
+                        <div class="chat-welcome-icon">🧠</div>
+                        <h2>What can I help you with?</h2>
+                        <p>Upload your electricity-related documents (PDF, TXT) and ask questions. The AI agent will find answers using retrieval-augmented generation.</p>
+                        <div class="hint-chips">
+                            <button class="hint-chip">Summarize the document</button>
+                            <button class="hint-chip">What are the key points?</button>
+                            <button class="hint-chip">Explain this in simple terms</button>
+                        </div>
+                    </div>
+
+                    <!-- Typing Indicator (hidden by default) -->
+                    <div class="chat-typing" id="typingIndicator">
+                        <div class="chat-msg-avatar" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));">🤖</div>
+                        <div class="typing-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="chat-input-area">
+                    <div class="chat-file-chips" id="fileChips"></div>
+                    <div class="chat-input-bar">
+                        <button class="btn-chat btn-attach" id="attachBtn" title="Upload a document (PDF or TXT)">
+                            <i class="fa-solid fa-paperclip"></i>
+                        </button>
+                        <textarea
+                            id="messageInput"
+                            placeholder="Ask a question about your documents…"
+                            rows="1"
+                        ></textarea>
+                        <button class="btn-chat btn-send" id="sendBtn" title="Send message">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    <input type="file" id="agentFileInput" accept=".pdf,.txt,application/pdf,text/plain" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer" style="margin-top: 16px;">
+            <p>&copy; 2026 VoltIQ. <span data-i18n="footer_credits">Smart Electricity Platform.</span></p>
+        </footer>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Main JS script (shared — for lang toggle etc.) -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    <script>
+    /* ===========================================================
+       VoltIQ AI Agent — Chat Interface Logic
+       ===========================================================
+       Connects to the RAG Agent FastAPI microservice.
+       Default: http://localhost:8000/api/v1
+       =========================================================== */
+
+    // ── Configuration ──
+    const RAG_BASE_URL = 'http://localhost:8000';
+    const API = `${RAG_BASE_URL}/api/v1`;
+    const PROJECT_ID = 2;  // Default project — same as the standalone RAG UI
+
+    // ── DOM References ──
+    const chatMessages    = document.getElementById('chatMessages');
+    const welcomeScreen   = document.getElementById('welcomeScreen');
+    const messageInput    = document.getElementById('messageInput');
+    const sendBtn         = document.getElementById('sendBtn');
+    const fileInput       = document.getElementById('agentFileInput');
+    const attachBtn       = document.getElementById('attachBtn');
+    const fileChips       = document.getElementById('fileChips');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const toastContainer  = document.getElementById('toastContainer');
+    const statusDot       = document.getElementById('statusDot');
+    const statusText      = document.getElementById('statusText');
+
+    // ── State ──
+    let isProcessing = false;
+    let chatHistory  = [];
+
+    // ─────────────────────────────────────────────
+    //  SERVER STATUS CHECK
+    // ─────────────────────────────────────────────
+    async function checkServerStatus() {
+        try {
+            const res = await fetch(`${API}/`, { signal: AbortSignal.timeout(3000) });
+            if (res.ok) {
+                statusDot.style.background = '#22c55e';
+                statusText.textContent = 'Online';
+                return true;
+            }
+        } catch (_) {}
+        statusDot.style.background = '#ef4444';
+        statusDot.style.animation = 'none';
+        statusText.textContent = 'Offline';
+        return false;
+    }
+
+    checkServerStatus();
+
+    // ─────────────────────────────────────────────
+    //  MESSAGES
+    // ─────────────────────────────────────────────
+
+    function getTimeString() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function addMessage(text, role, fullPrompt) {
+        if (welcomeScreen) welcomeScreen.style.display = 'none';
+
+        if ((role === 'user' || role === 'bot') && text && !text.startsWith('⚠')) {
+            chatHistory.push({ role, text });
+        }
+
+        const msg = document.createElement('div');
+        msg.classList.add('chat-msg', role);
+
+        const avatarEmoji = role === 'user' ? '👤' : '🤖';
+
+        // Debug prompt block (bot only)
+        let debugBlock = '';
+        if (fullPrompt && role === 'bot') {
+            debugBlock = `
+                <details class="debug-prompt">
+                    <summary><i class="fa-solid fa-magnifying-glass"></i> Show Full Prompt</summary>
+                    <pre class="debug-prompt-content">${escapeHtml(typeof fullPrompt === 'string' ? fullPrompt : JSON.stringify(fullPrompt, null, 2))}</pre>
+                </details>
+            `;
+        }
+
+        // Parse markdown for bot, plain text for user
+        let bodyHtml;
+        if (role === 'bot' && typeof marked !== 'undefined') {
+            bodyHtml = marked.parse(text);
+        } else {
+            bodyHtml = escapeHtml(text).replace(/\n/g, '<br>');
+        }
+
+        msg.innerHTML = `
+            <div class="chat-msg-avatar">${avatarEmoji}</div>
+            <div class="chat-msg-content">
+                <div class="chat-msg-bubble">${bodyHtml}</div>
+                ${debugBlock}
+                <span class="chat-msg-time">${getTimeString()}</span>
+            </div>
+        `;
+
+        chatMessages.insertBefore(msg, typingIndicator);
+        scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        setTimeout(() => { chatMessages.scrollTop = chatMessages.scrollHeight; }, 50);
+    }
+
+    // ─────────────────────────────────────────────
+    //  TYPING INDICATOR
+    // ─────────────────────────────────────────────
+
+    function showTyping() { typingIndicator.classList.add('visible'); scrollToBottom(); }
+    function hideTyping() { typingIndicator.classList.remove('visible'); }
+
+    // ─────────────────────────────────────────────
+    //  SEND MESSAGE (RAG Answer)
+    // ─────────────────────────────────────────────
+
+    async function sendMessage() {
+        const text = messageInput.value.trim();
+        if (!text || isProcessing) return;
+
+        const historyToSend = [...chatHistory];
+        addMessage(text, 'user');
+        messageInput.value = '';
+        autoResizeTextarea();
+
+        isProcessing = true;
+        sendBtn.disabled = true;
+        showTyping();
+
+        try {
+            const res = await fetch(`${API}/nlp/index/answer/${PROJECT_ID}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text, limit: 5, chat_history: historyToSend }),
+            });
+
+            const data = await res.json();
+            hideTyping();
+
+            if (res.ok && data.answer) {
+                addMessage(data.answer, 'bot', data.full_prompt);
+            } else {
+                const errMsg = data.signal || 'Something went wrong. Please try again.';
+                addMessage(`⚠ ${errMsg}`, 'bot');
+            }
+        } catch (err) {
+            hideTyping();
+            addMessage('⚠ Unable to reach the RAG Agent server. Make sure it is running on ' + RAG_BASE_URL, 'bot');
+            console.error('RAG answer error:', err);
+        } finally {
+            isProcessing = false;
+            sendBtn.disabled = false;
+            messageInput.focus();
+        }
+    }
+
+    // ─────────────────────────────────────────────
+    //  FILE UPLOAD PIPELINE
+    // ─────────────────────────────────────────────
+
+    attachBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const chip = createFileChip(file.name);
+        fileChips.appendChild(chip);
+        fileInput.value = '';
+
+        try {
+            updateChipStatus(chip, 'uploading', 'Uploading…');
+            const fileId = await uploadFile(file);
+
+            updateChipStatus(chip, 'processing', 'Processing…');
+            await processFile(fileId);
+
+            updateChipStatus(chip, 'indexing', 'Indexing…');
+            await indexProject();
+
+            updateChipStatus(chip, 'ready', 'Ready ✓');
+            showToast('success', `${file.name} is ready — you can now ask questions about it!`);
+
+            setTimeout(() => {
+                chip.style.animation = 'fadeOut 0.3s forwards';
+                setTimeout(() => chip.remove(), 300);
+            }, 4000);
+
+        } catch (err) {
+            updateChipStatus(chip, 'error', 'Failed');
+            showToast('error', `Failed to process ${file.name}: ${err.message}`);
+            console.error('Upload pipeline error:', err);
+        }
+    });
+
+    async function uploadFile(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const res = await fetch(`${API}/data/upload/${PROJECT_ID}`, { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.signal || 'Upload failed');
+        return data.file_id;
+    }
+
+    async function processFile(fileId) {
+        const res = await fetch(`${API}/data/process/${PROJECT_ID}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ file_id: fileId, chunk_size: 1200, overlap_size: 200, do_reset: 0 }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.signal || 'Processing failed');
+        return data;
+    }
+
+    async function indexProject() {
+        const res = await fetch(`${API}/nlp/index/push/${PROJECT_ID}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ do_reset: 0 }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.signal || 'Indexing failed');
+        return data;
+    }
+
+    // ─────────────────────────────────────────────
+    //  FILE CHIP UI
+    // ─────────────────────────────────────────────
+
+    function createFileChip(fileName) {
+        const chip = document.createElement('div');
+        chip.classList.add('file-chip');
+        chip.innerHTML = `
+            <span>📄</span>
+            <span class="file-name">${escapeHtml(fileName)}</span>
+            <span class="file-status uploading"><span class="spinner-inline"></span>Queued</span>
+            <button class="remove-file" title="Remove">✕</button>
+        `;
+        chip.querySelector('.remove-file').addEventListener('click', () => {
+            chip.style.animation = 'fadeOut 0.3s forwards';
+            setTimeout(() => chip.remove(), 300);
+        });
+        return chip;
+    }
+
+    function updateChipStatus(chip, statusClass, label) {
+        const el = chip.querySelector('.file-status');
+        el.className = 'file-status ' + statusClass;
+        const needsSpinner = ['uploading', 'processing', 'indexing'].includes(statusClass);
+        el.innerHTML = needsSpinner ? `<span class="spinner-inline"></span>${label}` : label;
+    }
+
+    // ─────────────────────────────────────────────
+    //  TOASTS
+    // ─────────────────────────────────────────────
+
+    function showToast(type, message) {
+        const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+        const toast = document.createElement('div');
+        toast.classList.add('toast', type);
+        toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span> <span>${escapeHtml(message)}</span>`;
+        toastContainer.appendChild(toast);
+        setTimeout(() => {
+            toast.classList.add('fade-out');
+            setTimeout(() => toast.remove(), 300);
+        }, 5000);
+    }
+
+    // ─────────────────────────────────────────────
+    //  INPUT HANDLING
+    // ─────────────────────────────────────────────
+
+    function autoResizeTextarea() {
+        messageInput.style.height = 'auto';
+        messageInput.style.height = Math.min(messageInput.scrollHeight, 150) + 'px';
+    }
+
+    messageInput.addEventListener('input', autoResizeTextarea);
+
+    messageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    sendBtn.addEventListener('click', sendMessage);
+
+    // Hint chips
+    document.querySelectorAll('.hint-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            messageInput.value = chip.textContent;
+            messageInput.focus();
+            autoResizeTextarea();
+        });
+    });
+
+    // Init
+    messageInput.focus();
+    </script>
+</body>
+</html>

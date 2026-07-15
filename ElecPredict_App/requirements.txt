@@ -1,0 +1,16 @@
+# ---------- Core Flask App ----------
+flask
+joblib
+pandas
+numpy
+xgboost
+scikit-learn
+
+# ---------- CV OCR Pipeline (shared with parent CV module) ----------
+# These must match the already-installed working versions.
+# Do NOT let pip freely resolve these — use the exact versions below
+# or ensure your environment already has compatible versions installed.
+opencv-python
+pyyaml
+paddlepaddle-gpu==3.2.2
+paddleocr==2.10.0

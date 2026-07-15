@@ -1,0 +1,4 @@
+image_path,ground_truth
+data/raw/meter_photo_01.jpg,04521
+data/raw/meter_photo_02.jpg,12345
+data/raw/meter_photo_03.jpg,00876

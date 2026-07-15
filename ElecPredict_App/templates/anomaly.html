@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElecPredict - Anomaly Detection Sandbox</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background decor blob animations -->
+    <div class="background-decor">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="landing-container">
+        <!-- Unified Header / Navbar -->
+        <header class="glass-card header-bar" style="margin-bottom: 0;">
+            <div class="logo-area">
+                <i class="fa-solid fa-bolt bolt-logo"></i>
+                <div class="logo-text">
+                    <span class="logo-title" data-i18n="app_title">ElecPredict</span>
+                    <span class="logo-subtitle" data-i18n="app_subtitle">Smart Meter Forecaster</span>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link" data-i18n="nav_home">Home</a></li>
+                <li><a href="/dashboard" class="nav-link" data-i18n="nav_dashboard">Predictor Dashboard</a></li>
+                <li><a href="/ocr" class="nav-link" data-i18n="nav_ocr">OCR Reader</a></li>
+                <li><a href="/anomaly" class="nav-link active" data-i18n="nav_anomaly">Anomaly Detection</a></li>
+                <li><a href="/agent" class="nav-link" data-i18n="nav_agent">AI Agent</a></li>
+            </ul>
+            
+            <button class="btn btn-secondary" id="lang-btn" style="padding: 8px 16px;">
+                <i class="fa-solid fa-globe"></i> <span id="lang-text">العربية</span>
+            </button>
+        </header>
+
+        <section class="section-header">
+            <h2 class="section-title" data-i18n="anomaly_title_page">Anomaly & Tamper Detection Sandbox</h2>
+            <p class="section-desc" data-i18n="anomaly_desc_page">Select a meter from the database and use sliders to simulate technical anomalies. Test the overfitted Model_Target_Days_Until_Balance_Zero classifier alongside physical diagnostics.</p>
+        </section>
+
+        <!-- Anomaly Content Grid -->
+        <main class="dashboard-grid" style="grid-template-columns: 1.1fr 0.9fr; gap: 24px; min-height: 0;">
+            
+            <!-- Left Side: Inputs, Selectors & Simulation Sliders -->
+            <div class="panel-left" style="height: auto; min-height: 0; display: flex; flex-direction: column; gap: 20px;">
+                <div class="glass-card" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+                    <h3 class="card-title" data-i18n="select_meter_title"><i class="fa-solid fa-database"></i> Select Model & Meter</h3>
+                    
+                    <div style="display: grid; grid-template-columns: 1.2fr 1.1fr 1.1fr; gap: 16px;">
+                        <!-- Model Select -->
+                        <div class="input-group">
+                            <label class="input-label" data-i18n="model_type_label">Detection Model</label>
+                            <select id="anomaly-model-select" class="form-input">
+                                <option value="xgboost">XGBoost Classifier</option>
+                                <option value="random_forest">Random Forest Classifier</option>
+                            </select>
+                        </div>
+
+                        <!-- Meter Select -->
+                        <div class="input-group">
+                            <label class="input-label" data-i18n="meter_label">Meter ID</label>
+                            <select id="anomaly-meter-select" class="form-input">
+                                <option value="" data-i18n="select_placeholder">Select meter...</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Date Select -->
+                        <div class="input-group">
+                            <label class="input-label" data-i18n="date_label">Reading Date</label>
+                            <select id="anomaly-date-select" class="form-input" disabled>
+                                <option value="" data-i18n="select_date_placeholder">Select Date...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Sliders Grid -->
+                    <div style="border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 16px; display: flex; flex-direction: column; gap: 16px;">
+                        <h4 style="margin: 0; font-size: 13px; color: var(--text-secondary);" data-i18n="simulation_title"><i class="fa-solid fa-sliders"></i> Adjust Simulation Metrics</h4>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            
+                            <!-- Earth Leakage Slider -->
+                            <div class="input-group">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <label class="input-label">Earth Leakage Ratio</label>
+                                    <span class="slider-val" id="val-leakage">0.003</span>
+                                </div>
+                                <input type="range" id="slider-leakage" class="form-slider" min="0" max="2.0" step="0.001" value="0.003">
+                            </div>
+
+                            <!-- Power Mismatch Slider -->
+                            <div class="input-group">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <label class="input-label">Power Mismatch (kW)</label>
+                                    <span class="slider-val" id="val-mismatch">0.0</span>
+                                </div>
+                                <input type="range" id="slider-mismatch" class="form-slider" min="-2.0" max="5.0" step="0.05" value="0.0">
+                            </div>
+
+                            <!-- Voltage Slider -->
+                            <div class="input-group">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <label class="input-label">Voltage (V)</label>
+                                    <span class="slider-val" id="val-voltage">220V</span>
+                                </div>
+                                <input type="range" id="slider-voltage" class="form-slider" min="150" max="280" step="1" value="220">
+                            </div>
+
+                            <!-- Instant Power Slider -->
+                            <div class="input-group">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <label class="input-label">Instant Power Draw (kW)</label>
+                                    <span class="slider-val" id="val-power">1.5kW</span>
+                                </div>
+                                <input type="range" id="slider-power" class="form-slider" min="0" max="20" step="0.1" value="1.5">
+                            </div>
+
+                            <!-- Total kWh Slider -->
+                            <div class="input-group">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <label class="input-label">Total kWh Since Install</label>
+                                    <span class="slider-val" id="val-totalkwh">8000 kWh</span>
+                                </div>
+                                <input type="range" id="slider-totalkwh" class="form-slider" min="100" max="60000" step="100" value="8000">
+                            </div>
+
+                            <!-- AC Hours Slider -->
+                            <div class="input-group">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <label class="input-label">AC Daily Run-time (hrs)</label>
+                                    <span class="slider-val" id="val-achours">4.0h</span>
+                                </div>
+                                <input type="range" id="slider-achours" class="form-slider" min="0" max="24" step="0.5" value="4.0">
+                            </div>
+
+                            <!-- Time of Day (Hour) Slider -->
+                            <div class="input-group">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <label class="input-label" data-i18n="slider_hour_label">Time of Day (Hour)</label>
+                                    <span class="slider-val" id="val-hour">12:00</span>
+                                </div>
+                                <input type="range" id="slider-hour" class="form-slider" min="0" max="23" step="1" value="12">
+                            </div>
+
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px;">
+                            <button class="btn btn-secondary" id="anomaly-reset-btn" disabled><i class="fa-solid fa-rotate-left"></i> <span data-i18n="reset_btn">Reset to Record</span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Risk Gauge, XGBoost Proba, and Diagnostic Terminal -->
+            <div class="panel-right" style="height: auto; min-height: 0; display: flex; flex-direction: column; gap: 20px;">
+                <!-- Real-time Risk Level Panel -->
+                <div class="glass-card" style="padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;">
+                    <h3 class="card-title" style="align-self: flex-start; margin-bottom: 0;" data-i18n="anomaly_risk_header"><i class="fa-solid fa-shield-halved"></i> Live Security Status</h3>
+                    
+                    <!-- Semicircle Canvas Gauge -->
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 8px;">
+                        <canvas id="anomaly-gauge-canvas" width="180" height="100"></canvas>
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                            <span id="anomaly-risk-label" style="font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent-emerald);">Normal</span>
+                            <span id="anomaly-proba-label" style="font-size: 11px; color: var(--text-secondary);">Model Proba: 0.0%</span>
+                        </div>
+                    </div>
+
+                    <!-- XGBoost prediction status box -->
+                    <div class="glass-card" style="width: 100%; padding: 12px; background: rgba(255, 255, 255, 0.01); border-color: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; gap: 4px; font-size: 12px;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Model Decision:</span>
+                            <span id="anomaly-xgb-decision" style="font-weight: 700; color: var(--accent-emerald);">Safe (Class 0)</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 ElecPredict. <span data-i18n="footer_credits">Smart Electricity Meter Forecaster.</span></p>
+        </footer>
+    </div>
+
+    <!-- main JS script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

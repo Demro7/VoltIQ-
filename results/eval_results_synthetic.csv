@@ -1,0 +1,11 @@
+index,image,image_path,ground_truth,predicted,confidence,cer,match
+1,test_04521.png,results/recognition_test/test_04521.png,04521,04521,0.92,0.0,True
+2,test_12345.png,results/recognition_test/test_12345.png,12345,12345,0.92,0.0,True
+3,test_00000.png,results/recognition_test/test_00000.png,00000,00008,0.92,0.2,False
+4,test_99876.png,results/recognition_test/test_99876.png,99876,99876,0.92,0.0,True
+5,test_single_8.png,results/recognition_test/test_single_8.png,8,8,0.92,0.0,True
+
+# SUMMARY
+Total samples,5
+Sequence Accuracy,0.8000
+Mean CER,0.0400

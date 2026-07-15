@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElecPredict - OCR Meter Reader</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Cropper.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background decor blob animations -->
+    <div class="background-decor">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="landing-container">
+        <!-- Unified Header / Navbar -->
+        <header class="glass-card header-bar" style="margin-bottom: 0;">
+            <div class="logo-area">
+                <i class="fa-solid fa-bolt bolt-logo"></i>
+                <div class="logo-text">
+                    <span class="logo-title" data-i18n="app_title">ElecPredict</span>
+                    <span class="logo-subtitle" data-i18n="app_subtitle">Smart Meter Forecaster</span>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link" data-i18n="nav_home">Home</a></li>
+                <li><a href="/dashboard" class="nav-link" data-i18n="nav_dashboard">Predictor Dashboard</a></li>
+                <li><a href="/ocr" class="nav-link active" data-i18n="nav_ocr">OCR Reader</a></li>
+                <li><a href="/anomaly" class="nav-link" data-i18n="nav_anomaly">Anomaly Detection</a></li>
+                <li><a href="/agent" class="nav-link" data-i18n="nav_agent">AI Agent</a></li>
+            </ul>
+            
+            <button class="btn btn-secondary" id="lang-btn" style="padding: 8px 16px;">
+                <i class="fa-solid fa-globe"></i> <span id="lang-text">العربية</span>
+            </button>
+        </header>
+
+        <section class="section-header">
+            <h2 class="section-title" data-i18n="ocr_title_page">AI OCR Meter Scanner</h2>
+            <p class="section-desc" data-i18n="ocr_desc_page">Upload a photo of your meter LCD display or choose a preset sample. Our built-in OCR reads the balance and feeds it to the prediction model.</p>
+        </section>
+
+        <!-- OCR Content Grid -->
+        <main class="dashboard-grid" style="grid-template-columns: 1fr 1fr; gap: 24px; min-height: 0;">
+            
+            <!-- Left Side: Image Upload & Presets -->
+            <div class="panel-left" style="height: auto; min-height: 0; display: flex; flex-direction: column; gap: 20px;">
+                <div class="glass-card" style="padding: 24px; flex: 1; display: flex; flex-direction: column; gap: 16px;">
+                    <h3 class="card-title" data-i18n="ocr_upload_header"><i class="fa-solid fa-camera"></i> Meter Image Upload</h3>
+                    
+                    <!-- File Input Dropzone -->
+                    <div class="ocr-dropzone" id="dropzone">
+                        <input type="file" id="file-input" accept="image/*" style="display: none;">
+                        <div class="dropzone-prompt" id="dropzone-prompt">
+                            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 40px; color: var(--accent-cyan); margin-bottom: 12px; filter: drop-shadow(0 0 8px var(--accent-cyan-glow));"></i>
+                            <p style="margin: 0; font-weight: 600;" data-i18n="ocr_drop_text">Drag & drop meter photo, or click to browse</p>
+                            <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Supports JPG, PNG, WEBP</span>
+                        </div>
+                        <div class="preview-container" id="preview-container" style="display: none; position: relative; width: 100%;">
+                            <div class="cropper-wrapper" id="cropper-wrapper">
+                                <img id="image-preview" src="" style="max-width: 100%; display: block;">
+                            </div>
+                            <p class="cropper-hint" id="cropper-hint" style="margin: 8px 0 0; font-size: 11px; color: var(--accent-cyan); text-align: center;" data-i18n="ocr_crop_hint">Draw a box around the meter display, then click "Start OCR"</p>
+                        </div>
+                    </div>
+
+                    <!-- Start OCR & Change Image Button group -->
+                    <div style="display: flex; gap: 12px; width: 100%;">
+                        <button class="btn btn-primary ocr-start-btn" id="ocr-start-btn" style="display: none; flex: 2; margin-top: 0; justify-content: center;" onclick="triggerServerOcr()">
+                            <i class="fa-solid fa-microchip"></i> <span data-i18n="ocr_start_btn">Start OCR Reading</span>
+                        </button>
+                        <button class="btn btn-secondary" id="ocr-change-btn" style="display: none; flex: 1; justify-content: center; align-items: center; gap: 8px;" onclick="resetOcrDropzone()">
+                            <i class="fa-solid fa-rotate-left"></i> <span data-i18n="ocr_change_btn">Change Image</span>
+                        </button>
+                    </div>
+
+                    <!-- Error message area -->
+                    <div id="ocr-error-msg" class="ocr-error-msg" style="display: none;"></div>
+
+                    <!-- OCR Progress Indicator -->
+                    <div id="ocr-status-container" style="display: none;">
+                        <div class="ocr-progress-bar">
+                            <div class="ocr-progress-fill" id="ocr-progress-fill"></div>
+                        </div>
+                        <span id="ocr-status-text" style="font-size: 12px; color: var(--accent-cyan); margin-top: 4px; display: inline-block;">Initializing OCR...</span>
+                    </div>
+
+                    <!-- Sample Presets -->
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <h4 style="margin: 0; font-size: 12px; color: var(--text-secondary);" data-i18n="ocr_preset_title">Or try a preset sample screen:</h4>
+                        <div class="presets-grid">
+                            <div class="preset-card" onclick="selectPreset('preset1', 245.50)" id="preset-card-preset1">
+                                <div class="preset-lcd">245.50</div>
+                                <span class="preset-label">Sample 1</span>
+                            </div>
+                            <div class="preset-card" onclick="selectPreset('preset2', 87.20)" id="preset-card-preset2">
+                                <div class="preset-lcd">87.20</div>
+                                <span class="preset-label">Sample 2</span>
+                            </div>
+                            <div class="preset-card" onclick="selectPreset('preset3', 15.00)" id="preset-card-preset3">
+                                <div class="preset-lcd">15.00</div>
+                                <span class="preset-label">Sample 3</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Text Parse & Forecast Output -->
+            <div class="panel-right" style="height: auto; min-height: 0; display: flex; flex-direction: column; gap: 20px;">
+                <div class="glass-card" style="padding: 24px; display: flex; flex-direction: column; gap: 20px;">
+                    <h3 class="card-title" data-i18n="ocr_results_header"><i class="fa-solid fa-file-invoice"></i> Extracted Readings</h3>
+                    
+                    <!-- Extracted Balance Number -->
+                    <div class="input-group">
+                        <label class="input-label" data-i18n="ocr_parsed_balance">Extracted Card Balance (EGP)</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="number" id="ocr-balance-input" class="form-input" style="font-size: 20px; font-weight: 700; color: var(--accent-cyan);" value="0" step="0.01">
+                            <button class="btn btn-secondary" onclick="runPredictionFromOCR()" style="white-space: nowrap;"><i class="fa-solid fa-calculator"></i> <span data-i18n="reset_btn_calc">Calculate</span></button>
+                        </div>
+                    </div>
+
+                    <!-- Prediction Results Block -->
+                    <div id="ocr-results-card" class="glass-card" style="background: rgba(255, 255, 255, 0.01); border-color: rgba(255, 255, 255, 0.03); padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+                        
+                        <!-- Prediction Remaining Days -->
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <span class="metric-label" style="font-size: 11px;" data-i18n="how_step3">Remaining Forecast</span>
+                                <div style="display: flex; align-items: baseline; gap: 6px;">
+                                    <span class="metric-val" id="ocr-days-val" style="font-size: 32px; color: #ffffff;">--</span>
+                                    <span class="metric-unit" data-i18n="days_unit">days</span>
+                                </div>
+                            </div>
+                            <!-- Styled Warning Indicator -->
+                            <div class="badge-status-wrap">
+                                <div class="badge-status" id="ocr-status-badge">
+                                    <span id="ocr-badge-text">--</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Expected Cutoff Date -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 12px;">
+                            <span class="input-label" style="margin-bottom: 0;" data-i18n="depletion_est">Forecasted Cutoff Date</span>
+                            <span id="ocr-cutoff-val" style="font-weight: 700; color: var(--text-secondary);">--</span>
+                        </div>
+
+                        <!-- Mini Stats Grid -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 12px;">
+                            <div>
+                                <span class="input-label" style="font-size: 10px; margin-bottom: 2px;">Assumed daily draw</span>
+                                <span style="font-weight: 600; font-size: 13px; color: var(--text-secondary);">15.00 kWh/day</span>
+                            </div>
+                            <div>
+                                <span class="input-label" style="font-size: 10px; margin-bottom: 2px;">Assumed tier rate</span>
+                                <span style="font-weight: 600; font-size: 13px; color: var(--text-secondary);">0.83 EGP/kWh</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Action CTA -->
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn btn-primary" id="ocr-apply-btn" style="flex: 1;" onclick="applyToDashboard()"><i class="fa-solid fa-gauge-high"></i> Apply to Predictor Dashboard</button>
+                    </div>
+
+                </div>
+            </div>
+            
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 ElecPredict. <span data-i18n="footer_credits">Smart Electricity Meter Forecaster.</span></p>
+        </footer>
+    </div>
+
+    <!-- Cropper.js library (replaces Tesseract.js — OCR now runs server-side) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+    
+    <!-- main JS script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

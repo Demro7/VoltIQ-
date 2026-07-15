@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElecPredict - Electricity Depletion Forecaster</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="background-decor">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Unified Header / Navbar -->
+        <header class="glass-card header-bar" style="margin-bottom: 0;">
+            <div class="logo-area">
+                <i class="fa-solid fa-bolt bolt-logo"></i>
+                <div class="logo-text">
+                    <span class="logo-title" data-i18n="app_title">ElecPredict</span>
+                    <span class="logo-subtitle" data-i18n="app_subtitle">Smart Meter Forecaster</span>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link" data-i18n="nav_home">Home</a></li>
+                <li><a href="/dashboard" class="nav-link active" data-i18n="nav_dashboard">Predictor Dashboard</a></li>
+                <li><a href="/ocr" class="nav-link" data-i18n="nav_ocr">OCR Reader</a></li>
+                <li><a href="/anomaly" class="nav-link" data-i18n="nav_anomaly">Anomaly Detection</a></li>
+                <li><a href="/agent" class="nav-link" data-i18n="nav_agent">AI Agent</a></li>
+            </ul>
+            
+            <button class="btn btn-secondary" id="lang-btn" style="padding: 8px 16px;">
+                <i class="fa-solid fa-globe"></i> <span id="lang-text">العربية</span>
+            </button>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Panel: Select & Simulate -->
+            <section class="panel-left">
+                <!-- Select Meter Card -->
+                <div class="glass-card card-select">
+                    <h2 class="card-title"><i class="fa-solid fa-gauge-high"></i> <span data-i18n="select_meter_title">Select Electricity Meter</span></h2>
+                    <p class="card-desc" data-i18n="select_meter_desc">Choose a meter ID from the local database to load real historical values and predict remaining balance days.</p>
+                    
+                    <div class="form-group">
+                        <label for="meter-select" data-i18n="meter_label">Meter ID</label>
+                        <div class="select-wrapper">
+                            <select id="meter-select" class="form-control">
+                                <option value="" disabled selected data-i18n="select_placeholder">Loading meters...</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down select-icon"></i>
+                        </div>
+                    </div>
+                    
+
+                </div>
+
+                <!-- Simulation Settings Card -->
+                <div class="glass-card card-simulation">
+                    <div class="card-header-flex">
+                        <h2 class="card-title"><i class="fa-solid fa-sliders"></i> <span data-i18n="simulation_title">Live Parameters Simulator</span></h2>
+                        <span class="badge badge-indigo" data-i18n="sandbox_badge">Simulation Sandbox</span>
+                    </div>
+                    <p class="card-desc" data-i18n="simulation_desc">Tweak current usage metrics or add top-up amounts to simulate immediate impacts on depletion times.</p>
+                    
+                    <div class="simulation-inputs">
+                        <!-- Balance Simulator -->
+                        <div class="slider-group">
+                            <div class="slider-labels">
+                                <span class="slider-name" data-i18n="sim_balance">Current Balance (EGP)</span>
+                                <span class="slider-value" id="val-balance">0 EGP</span>
+                            </div>
+                            <input type="range" id="sim-balance-range" min="0" max="2500" step="5" value="100" class="slider-control">
+                        </div>
+
+                        <!-- Top-up Simulator -->
+                        <div class="slider-group">
+                            <div class="slider-labels">
+                                <span class="slider-name" data-i18n="sim_recharge">Add Top-up (EGP)</span>
+                                <span class="slider-value" id="val-recharge">+0 EGP</span>
+                            </div>
+                            <input type="range" id="sim-recharge-range" min="0" max="1000" step="10" value="0" class="slider-control">
+                        </div>
+
+                        <!-- Daily Usage Simulator -->
+                        <div class="slider-group">
+                            <div class="slider-labels">
+                                <span class="slider-name" data-i18n="sim_daily_kwh">Daily Consumption (kWh)</span>
+                                <span class="slider-value" id="val-daily-kwh">0 kWh</span>
+                            </div>
+                            <input type="range" id="sim-daily-kwh-range" min="1" max="150" step="0.5" value="15" class="slider-control">
+                        </div>
+
+                        <!-- AC usage Simulator -->
+                        <div class="slider-group">
+                            <div class="slider-labels">
+                                <span class="slider-name" data-i18n="sim_ac_hours">AC Active Hours (per day)</span>
+                                <span class="slider-value" id="val-ac-hours">0 Hours</span>
+                            </div>
+                            <input type="range" id="sim-ac-hours-range" min="0" max="24" step="0.5" value="6" class="slider-control">
+                        </div>
+                    </div>
+                    
+                    <div class="action-bar">
+                        <button id="reset-sim-btn" class="btn btn-outline" disabled>
+                            <i class="fa-solid fa-rotate-left"></i> <span data-i18n="reset_btn">Reset to Original</span>
+                        </button>
+                        <button id="predict-btn" class="btn btn-primary" disabled>
+                            <i class="fa-solid fa-calculator"></i> <span data-i18n="predict_btn">Calculate Forecast</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Results & Analytics -->
+            <section class="panel-right">
+                
+                <!-- Prediction Gauge Card -->
+                <div class="glass-card card-result">
+                    <div class="result-layout">
+                        <!-- Gauge Area -->
+                        <div class="gauge-column">
+                            <div class="radial-gauge" style="width: 180px; height: 180px;">
+                                <svg class="gauge-ring" width="180" height="180">
+                                    <circle class="gauge-bg" cx="90" cy="90" r="78"></circle>
+                                    <circle class="gauge-progress" id="gauge-bar" cx="90" cy="90" r="78" style="stroke-dashoffset: 490;"></circle>
+                                </svg>
+                                <div class="gauge-center">
+                                    <span id="prediction-number" class="gauge-value" style="font-size: 36px;">--</span>
+                                    <span class="gauge-unit" data-i18n="days_unit" style="font-size: 10px;">Days Remaining</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Alert Details Area -->
+                        <div class="result-details">
+                            <div class="badge-status-wrap">
+                                <span id="status-badge" class="badge badge-gray" data-i18n="status_no_data">No Data Loaded</span>
+                            </div>
+                            <h3 id="depletion-title" class="depletion-title" data-i18n="depletion_est">Balance Depletion Est.</h3>
+                            <div id="depletion-date" class="depletion-date">--/--/----</div>
+                            
+                            <div class="status-alert" id="status-alert-box">
+                                <i class="fa-solid fa-circle-info alert-icon"></i>
+                                <span id="status-message" data-i18n="alert_select_meter">Please select a meter ID from the dropdown to run predictions.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics Overview & Chart Grid -->
+                <div class="analytics-grid">
+                    <!-- Billing & Tariff Card -->
+                    <div class="glass-card card-analytics billing-details">
+                        <h3 class="metric-title"><i class="fa-solid fa-file-invoice-dollar"></i> <span data-i18n="billing_title">Tariff & Billing</span></h3>
+                        
+                        <div class="metric-row">
+                            <span class="metric-label" data-i18n="metric_tier">Tariff Tier</span>
+                            <span class="metric-val" id="val-tier">-</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label" data-i18n="metric_month_kwh">Current Month Usage</span>
+                            <span class="metric-val" id="val-month-kwh">- kWh</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label" data-i18n="metric_month_cost">Month Cost</span>
+                            <span class="metric-val" id="val-month-cost">- EGP</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label" data-i18n="metric_remaining_kwh">To Next Tier</span>
+                            <span class="metric-val" id="val-next-tier">- kWh</span>
+                        </div>
+                    </div>
+
+                    <!-- Meter Properties -->
+                    <div class="glass-card card-analytics meter-spec">
+                        <h3 class="metric-title"><i class="fa-solid fa-home"></i> <span data-i18n="spec_title">Property Specs</span></h3>
+                        
+                        <div class="spec-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+                            <div class="spec-item">
+                                <span class="spec-label" data-i18n="spec_location">Location</span>
+                                <span class="spec-val" id="spec-location">-</span>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label" data-i18n="spec_residents">Residents</span>
+                                <span class="spec-val" id="spec-residents">-</span>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label" data-i18n="spec_ac_count">AC count</span>
+                                <span class="spec-val" id="spec-ac-count">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historical Chart Card -->
+                <div class="glass-card card-chart">
+                    <h2 class="card-title"><i class="fa-solid fa-chart-line"></i> <span data-i18n="chart_title">Daily Balance Trend & Trajectory</span></h2>
+                    <p class="card-desc" data-i18n="chart_desc">Electricity balance drawdown trajectory over the past week leading to estimated zero cutoff point.</p>
+                    <div class="chart-container">
+                        <canvas id="balanceChart"></canvas>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 ElecPredict. <span data-i18n="footer_credits">Smart Electricity Meter Forecaster.</span></p>
+        </footer>
+    </div>
+
+    <!-- Script strings definitions and Logic -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

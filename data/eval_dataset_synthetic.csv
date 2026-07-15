@@ -1,0 +1,6 @@
+image_path,ground_truth
+results/recognition_test/test_04521.png,04521
+results/recognition_test/test_12345.png,12345
+results/recognition_test/test_00000.png,00000
+results/recognition_test/test_99876.png,99876
+results/recognition_test/test_single_8.png,8

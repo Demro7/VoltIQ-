@@ -1,0 +1,53 @@
+# =============================================================================
+# Central Configuration — Smart Electricity Meter Reader (CV Module)
+# =============================================================================
+
+# -- Paths --
+paths:
+  raw_data: "data/raw"
+  annotated_data: "data/annotated"
+  processed_data: "data/processed"
+  models: "models"
+  results: "results"
+
+# -- Detection (YOLOv8n) --
+detection:
+  model_variant: "yolov8n"        # Nano — fits in 4 GB VRAM
+  image_size: 640
+  batch_size: 8
+  epochs: 100
+  confidence_threshold: 0.5
+  iou_threshold: 0.45
+  device: 0                       # GPU index (0 = first GPU)
+
+# -- Preprocessing --
+preprocessing:
+  target_size: [640, 640]          # Resize target after crop
+  apply_clahe: true                # Contrast-limited adaptive histogram equalization
+  clahe_clip_limit: 2.0
+  clahe_grid_size: [8, 8]
+  adaptive_thresh_block_size: 11
+  adaptive_thresh_c: 2
+
+# -- Recognition (OCR) --
+recognition:
+  primary_engine: "paddleocr"      # "paddleocr" | "easyocr"
+  paddleocr:
+    lang: "en"                     # PaddleOCR language (also supports 'ar')
+    use_angle_cls: true
+    use_gpu: true
+    det: false                     # Detection already handled by YOLO
+    rec_model_dir: null            # null = use default PP-OCRv4
+  easyocr:
+    lang_list: ["en", "ar"]
+    gpu: true
+
+# -- Evaluation --
+evaluation:
+  confusion_pairs:                 # 7-segment visually similar digit pairs
+    - [0, 8]
+    - [3, 8]
+    - [6, 8]
+  metrics:
+    - "cer"                        # Character Error Rate
+    - "sequence_accuracy"          # Exact-match accuracy

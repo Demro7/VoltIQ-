@@ -1,0 +1,12 @@
+{
+  "meter_reading": "002.5",
+  "reading_type": "balance_egp",
+  "confidence": 0.9466,
+  "image_quality": "good",
+  "bbox": [
+    244,
+    1672,
+    1653,
+    400
+  ]
+}
